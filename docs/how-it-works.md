@@ -41,19 +41,21 @@ address listed alone.
 | #1 BadThreshold | Deployed with a threshold of 0 or more than the number of reporters |
 | #2 NotAReporter | The caller isn't on the reporters list |
 | #3 AlreadyReported | This reporter already reported this address |
+| #4 DuplicateReporter | The same reporter appears twice in the deploy list |
+| #5 TooManyReporters | More than 20 reporters |
 
 ## 2. Guard: the payment check (`contracts/guard`)
 
 An OpenZeppelin smart-account **policy** (`stellar-accounts` 0.8.0). Every
 time the wallet is about to approve something, it asks the Guard (`enforce`).
 
-The Guard looks for who would receive money:
+The Guard checks the contract being called (calling a listed contract, such as a known drainer, is blocked), and who would receive money:
 
 | Call | Who is checked |
 |------|----------------|
 | `transfer(from, to, amount)` | `to` (muxed addresses by their real address) |
 | `transfer_from(spender, from, to, amount)` | `to` |
-| `approve(from, spender, amount, expiry)` | `spender` (handing a scammer spending rights is blocked too) |
+| `approve(from, spender, amount, expiry)` | `spender` (handing a scammer spending rights is blocked; setting it back to 0 is always allowed) |
 | `execute(target, fn, args)` on a smart account | looks inside the wrapped call |
 
 Then it asks the Registry `is_listed(recipient)`:
@@ -103,7 +105,7 @@ inside the Guard.
 
 An OpenZeppelin smart account. At deploy it creates one **Default** rule:
 these signers must approve, and these policies (the Guard) must also say yes.
-It has **no `execute` function** on purpose, so the only way to move money is
+It refuses to be created with no signers. It has **no `execute` function** on purpose, so the only way to move money is
 a normal signed call that goes through the rules. Rule management
 (add/remove signers, policies, rules) comes from OpenZeppelin's
 `SmartAccount` and also needs the wallet's approval.
@@ -117,6 +119,10 @@ a normal signed call that goes through the rules. Rule management
   after a 12-hour hold, and only for 48 hours.
 - **soroban-sdk 28** across the workspace, to match OpenZeppelin
   `stellar-accounts` 0.8.0.
+
+## Security
+
+See the [security self-review](security-review.md): what was checked, what was fixed, and known limitations.
 
 ## Not built yet (later, after the solo month)
 

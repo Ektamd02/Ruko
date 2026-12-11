@@ -108,7 +108,7 @@ fn outsider_cannot_report() {
 
 // Test 6: the Registry refuses to start with a silly threshold.
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #1)")]
 fn threshold_of_zero_is_rejected() {
     let env = Env::default();
     let reporters = vec![&env, Address::generate(&env), Address::generate(&env)];
@@ -116,9 +116,76 @@ fn threshold_of_zero_is_rejected() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "Error(Contract, #1)")]
 fn threshold_above_reporter_count_is_rejected() {
     let env = Env::default();
     let reporters = vec![&env, Address::generate(&env), Address::generate(&env)];
     env.register(Registry, (reporters, 3u32));
+}
+
+// ---------- added in the security self-review ----------
+
+// The same reporter listed twice at deploy is refused (it would weaken 3-of-N).
+#[test]
+#[should_panic(expected = "Error(Contract, #4)")]
+fn duplicate_reporters_are_rejected() {
+    let env = Env::default();
+    let a = Address::generate(&env);
+    let reporters = vec![&env, a.clone(), a, Address::generate(&env)];
+    env.register(Registry, (reporters, 2u32));
+}
+
+// More than MAX_REPORTERS is refused (keeps storage and costs small).
+#[test]
+#[should_panic(expected = "Error(Contract, #5)")]
+fn too_many_reporters_are_rejected() {
+    let env = Env::default();
+    let mut reporters = Vec::new(&env);
+    for _ in 0..(MAX_REPORTERS + 1) {
+        reporters.push_back(Address::generate(&env));
+    }
+    env.register(Registry, (reporters, 3u32));
+}
+
+// Exactly MAX_REPORTERS is fine.
+#[test]
+fn max_reporters_is_allowed() {
+    let env = Env::default();
+    let mut reporters = Vec::new(&env);
+    for _ in 0..MAX_REPORTERS {
+        reporters.push_back(Address::generate(&env));
+    }
+    env.register(Registry, (reporters, 3u32));
+}
+
+// `is_listed` keeps the Registry itself from expiring, since the Guard calls
+// it on every payment. (If the Registry expired, every payment would be
+// stopped, because the Guard fails closed.)
+#[test]
+fn is_listed_keeps_registry_alive() {
+    use soroban_sdk::testutils::storage::Instance as _;
+    let (env, contract_id, client, _) = setup();
+    let before = env.as_contract(&contract_id, || env.storage().instance().get_ttl());
+    client.is_listed(&Address::generate(&env));
+    let after = env.as_contract(&contract_id, || env.storage().instance().get_ttl());
+    assert!(after >= before);
+    assert!(after >= TTL_EXTEND_TO);
+}
+
+// Reporting a listed address again by a 4th reporter still works and doesn't
+// emit a second `listed` event.
+#[test]
+fn fourth_report_does_not_relist() {
+    let (env, contract_id, client, reporters) = setup();
+    let scammer = Address::generate(&env);
+    for i in 0..3 {
+        client.report(&reporters.get(i).unwrap(), &scammer);
+    }
+    let fourth = reporters.get(3).unwrap();
+    client.report(&fourth, &scammer);
+    assert_eq!(
+        env.events().all().filter_by_contract(&contract_id),
+        [Reported { address: scammer.clone(), reporter: fourth, count: 4 }.to_xdr(&env, &contract_id)]
+    );
+    assert!(client.is_listed(&scammer));
 }

@@ -177,7 +177,7 @@
                         "symbol": "signature_payload"
                       },
                       "val": {
-                        "bytes": "151405806dca9de523e7d52e8a4dc77c55930373dcd7be65d1fdcba1fd224ee4"
+                        "bytes": "e431cd938de161aafc4cbcb4c8b2d08a46cd82660afb475732432951df33afab"
                       }
                     }
                   ]
@@ -530,7 +530,7 @@
           },
           "ext": "v0"
         },
-        "live_until": 4095
+        "live_until": 518400
       },
       {
         "entry": {
@@ -564,7 +564,7 @@
               "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5",
               "key": {
                 "ledger_key_nonce": {
-                  "nonce": "10"
+                  "nonce": "8"
                 }
               },
               "durability": "temporary",
@@ -883,7 +883,7 @@
               "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXI7N",
               "key": {
                 "ledger_key_nonce": {
-                  "nonce": "9"
+                  "nonce": "7"
                 }
               },
               "durability": "temporary",
@@ -1133,7 +1133,7 @@
           },
           "ext": "v0"
         },
-        "live_until": 4095
+        "live_until": 518400
       },
       {
         "entry": {

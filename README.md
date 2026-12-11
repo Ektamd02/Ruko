@@ -41,6 +41,7 @@ Nothing was sent, and no fee was spent.
 - [How it works](docs/how-it-works.md): each contract, the flows, error codes and design decisions
 - [Running it](docs/running-it.md): build, test, deploy, and the demo
 - [Deployments](DEPLOYMENTS.md): every testnet contract and key transaction
+- [Security self-review](docs/security-review.md)
 - [Registry design](docs/registry-plan.md)
 
 ## Layout

@@ -8,8 +8,9 @@
 //! - Ruko's Guard is one of those policies. Install it on **every rule that
 //!   can move money**, so no path around it exists.
 //! - Each time the account is about to act, it calls `enforce`. The Guard
-//!   looks for a recipient in token calls (`transfer`, `transfer_from`,
-//!   `approve`, also when wrapped in an account's `execute`) and asks the Registry `is_listed(recipient)`. If yes, it
+//!   checks the contract being called and the recipient of token calls
+//!   (`transfer`, `transfer_from`, `approve`, also when wrapped in an
+//!   account's `execute`) and asks the Registry `is_listed(recipient)`. If yes, it
 //!   panics, which stops the whole transaction.
 //! - Hold: if the owner really wants to pay a listed address, they ask the
 //!   Holds contract (`contracts/holds`). The payment stays blocked for 12
@@ -115,16 +116,27 @@ impl Guard {
     }
 }
 
-/// Finds who would receive money (or spending rights) in this call, if anyone.
-fn recipient(e: &Env, ctx: &ContractContext) -> Option<Address> {
+/// Every address this call could send money (or spending rights) to:
+/// the contract being called, plus the recipient of a token call.
+fn addresses_to_check(e: &Env, ctx: &ContractContext) -> Vec<Address> {
+    let mut out = Vec::new(e);
+    // Calling a contract that is itself listed (e.g. a known drainer) is blocked.
+    out.push_back(ctx.contract.clone());
+
     // Some smart accounts have `execute(target, target_fn, target_args)`, which
     // makes the account itself call another contract. Look inside it, or a
     // payment could slip through wrapped in `execute`.
     if ctx.fn_name == symbol_short!("execute") && ctx.args.len() == 3 {
-        let target = Address::try_from_val(e, &ctx.args.get(0)?).ok()?;
-        let fn_name = Symbol::try_from_val(e, &ctx.args.get(1)?).ok()?;
-        let args = Vec::<Val>::try_from_val(e, &ctx.args.get(2)?).ok()?;
-        return recipient(e, &ContractContext { contract: target, fn_name, args });
+        let inner = (|| {
+            let contract = Address::try_from_val(e, &ctx.args.get(0)?).ok()?;
+            let fn_name = Symbol::try_from_val(e, &ctx.args.get(1)?).ok()?;
+            let args = Vec::<Val>::try_from_val(e, &ctx.args.get(2)?).ok()?;
+            Some(ContractContext { contract, fn_name, args })
+        })();
+        if let Some(inner) = inner {
+            out.append(&addresses_to_check(e, &inner));
+        }
+        return out;
     }
 
     // Standard token functions (SEP-41 / Stellar Asset Contract):
@@ -132,18 +144,25 @@ fn recipient(e: &Env, ctx: &ContractContext) -> Option<Address> {
     //   transfer_from(spender, from, to, amount)  -> `to` is argument 2
     //   approve(from, spender, amount, expiry)    -> `spender` is argument 1
     let index = if ctx.fn_name == symbol_short!("transfer") {
-        1
+        Some(1)
     } else if ctx.fn_name == Symbol::new(e, "transfer_from") {
-        2
+        Some(2)
     } else if ctx.fn_name == symbol_short!("approve") {
-        1
+        // Setting an allowance to 0 *removes* a scammer's spending rights.
+        // That must always be allowed.
+        let amount = ctx.args.get(2).and_then(|v| i128::try_from_val(e, &v).ok());
+        if amount == Some(0) { None } else { Some(1) }
     } else {
-        return None;
+        None
     };
-    let val: Val = ctx.args.get(index)?;
-    // `to` may be a plain address or a "muxed" one (address + memo id).
-    // Either way, check the real address underneath.
-    MuxedAddress::try_from_val(e, &val).ok().map(|m| m.address())
+    if let Some(i) = index {
+        // `to` may be a plain address or a "muxed" one (address + memo id).
+        // Either way, check the real address underneath.
+        if let Some(to) = ctx.args.get(i).and_then(|v| MuxedAddress::try_from_val(e, &v).ok()) {
+            out.push_back(to.address());
+        }
+    }
+    out
 }
 
 fn require_installed(e: &Env, rule: &ContextRule, smart_account: &Address) -> DataKey {
@@ -170,24 +189,27 @@ impl Policy for Guard {
         let key = require_installed(e, &context_rule, &smart_account);
         e.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
 
+        e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+
         if let Context::Contract(ctx) = &context {
-            if let Some(to) = recipient(e, ctx) {
-                let registry = RegistryReader::new(e, &Guard::registry(e.clone()));
-                if registry.is_listed(&to) {
-                    // Listed. Only allowed if the owner asked for an override,
-                    // the 12-hour hold is over, and it hasn't expired.
-                    match HoldsReader::new(e, &Guard::holds(e.clone())).status(&smart_account, &to) {
-                        Some(o) => {
-                            let now = e.ledger().timestamp();
-                            if now < o.unlocks_at {
-                                panic_with_error!(e, GuardError::HoldNotOver);
-                            }
-                            if now >= o.expires_at {
-                                panic_with_error!(e, GuardError::RecipientListed);
-                            }
+            let registry = RegistryReader::new(e, &Guard::registry(e.clone()));
+            for to in addresses_to_check(e, ctx).iter() {
+                if !registry.is_listed(&to) {
+                    continue;
+                }
+                // Listed. Only allowed if the owner asked for an override,
+                // the 12-hour hold is over, and it hasn't expired.
+                match HoldsReader::new(e, &Guard::holds(e.clone())).status(&smart_account, &to) {
+                    Some(o) => {
+                        let now = e.ledger().timestamp();
+                        if now < o.unlocks_at {
+                            panic_with_error!(e, GuardError::HoldNotOver);
                         }
-                        None => panic_with_error!(e, GuardError::RecipientListed),
+                        if now >= o.expires_at {
+                            panic_with_error!(e, GuardError::RecipientListed);
+                        }
                     }
+                    None => panic_with_error!(e, GuardError::RecipientListed),
                 }
             }
         }

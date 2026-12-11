@@ -251,3 +251,18 @@ fn wallet_override_after_12_hour_hold() {
     assert!(pay(&w, &w.scammer, 100, true));
     assert_eq!(w.token.balance(&w.scammer), 100);
 }
+
+// Added in the security self-review: a wallet with no signers is refused.
+// (A rule with only policies would let anyone act as long as the policies agree.)
+#[test]
+#[should_panic(expected = "Error(Contract, #1)")]
+fn wallet_without_signers_is_rejected() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let reporters: Vec<Address> = vec![&env, Address::generate(&env)];
+    let registry_id = env.register(registry::Registry, (reporters, 1u32));
+    let holds_id = env.register(holds::Holds, ());
+    let guard_id = env.register(guard::Guard, (registry_id, holds_id));
+    let policies: Map<Address, Val> = map![&env, (guard_id, ().into_val(&env))];
+    env.register(Wallet, (Vec::<Signer>::new(&env), policies));
+}

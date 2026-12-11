@@ -17,10 +17,10 @@ Tests per contract:
 
 | Contract | Tests | What they cover |
 |----------|-------|-----------------|
-| registry | 7 | listing at 3 of 5, counts once per reporter, outsiders refused, bad setup refused |
-| guard | 14 | blocks transfer/transfer_from/approve/execute to a listed address, allows normal ones, install rules, the 12h hold and 48h window, cancel |
+| registry | 12 | listing at 3 of 5, counts once per reporter, outsiders refused, bad setup refused (threshold, duplicates, too many), stays alive (TTL) |
+| guard | 19 | blocks transfer/transfer_from/approve/execute to a listed address and calls to a listed contract, allows normal ones and revoking approvals, install rules, only the wallet can run it, the 12h hold and 48h window, cancel |
 | holds | 3 | hold times, cancel, only the wallet can ask |
-| wallet | 5 | end to end with real signatures and a real token: normal payment works, listed blocked, no signature fails, without the Guard the scammer *can* be paid, and the full 12h hold flow |
+| wallet | 6 | end to end with real signatures and a real token: normal payment works, listed blocked, no signature fails, without the Guard the scammer *can* be paid, the full 12h hold flow, and no wallet without signers |
 | hello-world | 1 | practice contract |
 
 ## Run the testnet demo

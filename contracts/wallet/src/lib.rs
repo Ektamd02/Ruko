@@ -10,7 +10,7 @@
 
 use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
-    contract, contractimpl,
+    contract, contracterror, contractimpl, panic_with_error,
     crypto::Hash,
     Address, BytesN, Env, Map, String, Val, Vec,
 };
@@ -18,6 +18,15 @@ use stellar_accounts::smart_account::{
     self, AuthDigestPreimage, AuthPayload, ContextRule, ContextRuleType, Signer, SmartAccount,
     SmartAccountError,
 };
+
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum WalletError {
+    /// A wallet must have at least one signer. A rule with only policies
+    /// would let anyone act as long as the policies agree.
+    NoSigners = 1,
+}
 
 #[contract]
 pub struct Wallet;
@@ -27,6 +36,9 @@ impl Wallet {
     /// `signers`: who can approve. `policies`: policy contract -> its settings
     /// (for the Guard, the settings are empty: `()`).
     pub fn __constructor(e: &Env, signers: Vec<Signer>, policies: Map<Address, Val>) {
+        if signers.is_empty() {
+            panic_with_error!(e, WalletError::NoSigners);
+        }
         smart_account::add_context_rule(
             e,
             &ContextRuleType::Default,

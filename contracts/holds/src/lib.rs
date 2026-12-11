@@ -88,6 +88,7 @@ impl Holds {
     /// hold. Needs the wallet's own approval. Asking again restarts the clock.
     pub fn request(e: Env, wallet: Address, recipient: Address) -> OverrideStatus {
         wallet.require_auth();
+        e.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
         let now = e.ledger().timestamp();
         let key = DataKey::Override(wallet.clone(), recipient.clone());
         e.storage().persistent().set(&key, &now);

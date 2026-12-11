@@ -186,6 +186,69 @@ fn registry_address_is_visible() {
     assert_eq!(s.guard.registry(), s.registry_id);
 }
 
+// ---------- added in the security self-review ----------
+
+// Setting a scammer's allowance to 0 (taking spending rights away) is allowed.
+#[test]
+fn revoking_approval_from_listed_spender_is_allowed() {
+    let s = setup();
+    let args = vec![
+        &s.env,
+        s.account.into_val(&s.env),
+        s.scammer.into_val(&s.env),
+        0_i128.into_val(&s.env),
+        0_u32.into_val(&s.env),
+    ];
+    let ctx = call(&s.env, &s.token, symbol_short!("approve"), args);
+    s.guard.enforce(&ctx, &Vec::new(&s.env), &s.rule, &s.account);
+}
+
+// Calling a contract that is itself listed (e.g. a known drainer) is blocked,
+// whatever the function is called.
+#[test]
+fn calling_a_listed_contract_is_blocked() {
+    let s = setup();
+    let args = vec![&s.env, s.account.into_val(&s.env)];
+    let ctx = call(&s.env, &s.scammer, Symbol::new(&s.env, "claim_airdrop"), args);
+    let result = s.guard.try_enforce(&ctx, &Vec::new(&s.env), &s.rule, &s.account);
+    assert_eq!(result, Err(Ok(GuardError::RecipientListed.into())));
+}
+
+// ...also when wrapped in `execute`.
+#[test]
+fn execute_into_a_listed_contract_is_blocked() {
+    let s = setup();
+    let inner: Vec<Val> = vec![&s.env, s.account.into_val(&s.env)];
+    let args = vec![
+        &s.env,
+        s.scammer.into_val(&s.env),
+        Symbol::new(&s.env, "claim_airdrop").into_val(&s.env),
+        inner.into_val(&s.env),
+    ];
+    let ctx = call(&s.env, &s.account, symbol_short!("execute"), args);
+    let result = s.guard.try_enforce(&ctx, &Vec::new(&s.env), &s.rule, &s.account);
+    assert_eq!(result, Err(Ok(GuardError::RecipientListed.into())));
+}
+
+// A broken `transfer` call (missing arguments) doesn't crash the Guard in a
+// way that lets money out: it simply has no recipient to check.
+#[test]
+fn malformed_transfer_args_do_not_panic() {
+    let s = setup();
+    let args = vec![&s.env, s.account.into_val(&s.env)];
+    let ctx = call(&s.env, &s.token, symbol_short!("transfer"), args);
+    s.guard.enforce(&ctx, &Vec::new(&s.env), &s.rule, &s.account);
+}
+
+// Only the wallet itself can run the Guard's check for that wallet.
+#[test]
+fn enforce_needs_the_wallets_own_approval() {
+    let s = setup();
+    s.env.set_auths(&[]); // no shortcuts
+    let result = s.guard.try_enforce(&transfer(&s, &s.friend), &Vec::new(&s.env), &s.rule, &s.account);
+    assert!(result.is_err());
+}
+
 // ---------- 12-hour hold ----------
 
 fn set_time(env: &Env, t: u64) {

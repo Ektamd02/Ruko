@@ -16,6 +16,9 @@ use soroban_sdk::{
 const TTL_EXTEND_TO: u32 = 518_400;
 const TTL_THRESHOLD: u32 = 120_960;
 
+/// Upper limit on reporters, so the list stays cheap to store and check.
+pub const MAX_REPORTERS: u32 = 20;
+
 /// The labels ("keys") we file data under in the contract's storage.
 #[contracttype]
 #[derive(Clone)]
@@ -41,6 +44,10 @@ pub enum Error {
     NotAReporter = 2,
     /// This reporter already reported this address.
     AlreadyReported = 3,
+    /// The same reporter appears twice in the list given at deploy.
+    DuplicateReporter = 4,
+    /// More reporters than the contract allows (keeps storage and costs small).
+    TooManyReporters = 5,
 }
 
 /// Sent out every time a reporter reports an address.
@@ -71,6 +78,15 @@ impl Registry {
     pub fn __constructor(env: Env, reporters: Vec<Address>, threshold: u32) {
         if threshold == 0 || threshold > reporters.len() {
             panic_with_error!(&env, Error::BadThreshold);
+        }
+        if reporters.len() > MAX_REPORTERS {
+            panic_with_error!(&env, Error::TooManyReporters);
+        }
+        // Each reporter must be a different address, or 3-of-N would mean less.
+        for (i, r) in reporters.iter().enumerate() {
+            if reporters.iter().skip(i + 1).any(|other| other == r) {
+                panic_with_error!(&env, Error::DuplicateReporter);
+            }
         }
         env.storage().instance().set(&DataKey::Reporters, &reporters);
         env.storage().instance().set(&DataKey::Threshold, &threshold);
@@ -126,6 +142,8 @@ impl Registry {
 
     /// The question the Guard asks: is this address on the scam list?
     pub fn is_listed(env: Env, address: Address) -> bool {
+        // The Guard calls this on every payment; keep the contract itself alive too.
+        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
         let key = DataKey::Listed(address);
         let listed = env.storage().persistent().has(&key);
         if listed {

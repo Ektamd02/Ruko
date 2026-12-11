@@ -177,7 +177,7 @@
                         "symbol": "signature_payload"
                       },
                       "val": {
-                        "bytes": "875652f506cb8d056dd9a95039be78063eef8d2118f3073ea54d629726ae585a"
+                        "bytes": "78f7f624a6f81e27f70fd704547987e09147bd85827ed080cfb91bb0348d0da8"
                       }
                     }
                   ]
@@ -533,7 +533,7 @@
               "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5",
               "key": {
                 "ledger_key_nonce": {
-                  "nonce": "6"
+                  "nonce": "2"
                 }
               },
               "durability": "temporary",
@@ -765,7 +765,7 @@
               "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXI7N",
               "key": {
                 "ledger_key_nonce": {
-                  "nonce": "5"
+                  "nonce": "1"
                 }
               },
               "durability": "temporary",
