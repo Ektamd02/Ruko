@@ -32,3 +32,10 @@ Secret keys stay on this Mac (`~/.config/stellar`), never in the repo.
 A real payment from the demo wallet on testnet needs signed smart-account auth
 entries (not supported by plain `stellar contract invoke`). That is the W4
 testnet demo script.
+
+## Testnet demo run (2026-12-11, `scripts/demo/demo.mjs`)
+
+- Demo wallet funded with 50 test XLM ([tx](https://stellar.expert/explorer/testnet/tx/298d51c5218e16436db18946fafd5324b5e331a86e2e458ecab1d97b70dc730e)).
+- Normal recipient `ruko-test-friend`: `GCYIJCPZAA3Q3P6GT7HDNJQ4JNPE3FRWTAHWGOFRLS6V5PYZMV3TW527`.
+- 1 XLM to the normal address: sent ([tx](https://stellar.expert/explorer/testnet/tx/0d554bbb9f591c384fab77a7a4f539f80f4d12bcec5b215b9cfba435ac1f138e)).
+- 1 XLM to the listed address: blocked by the Guard (error #1, RecipientListed) before sending.
