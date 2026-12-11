@@ -15,3 +15,12 @@ cd site && python3 -m http.server 8765
 ```
 
 Hosting: not chosen yet. Any static host works (GitHub Pages, Vercel, Netlify, Cloudflare Pages).
+
+## Hosting
+
+GitHub Pages publishes this folder through `.github/workflows/pages.yml`
+every time something in `site/` changes on `main`. The page lives at
+https://ektamd02.github.io/Ruko/ once the repo is public. Until then the
+workflow skips itself.
+
+All links in the page are relative, so it works under the `/Ruko/` path.
