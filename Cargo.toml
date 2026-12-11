@@ -5,7 +5,8 @@ members = [
 ]
 
 [workspace.dependencies]
-soroban-sdk = "29"
+soroban-sdk = "28"
+stellar-accounts = "=0.8.0"
 
 [profile.release]
 opt-level = "z"

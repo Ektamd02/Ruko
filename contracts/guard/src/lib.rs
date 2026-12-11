@@ -1,0 +1,163 @@
+#![no_std]
+//! Ruko Guard (v0): an OpenZeppelin smart-account *policy* that blocks a
+//! payment headed to an address the Ruko Registry has listed as a scam.
+//!
+//! How it fits together:
+//! - A smart account (OpenZeppelin `stellar-accounts`) has "context rules":
+//!   which signers and which policies must approve each kind of action.
+//! - Ruko's Guard is one of those policies. Install it on **every rule that
+//!   can move money**, so no path around it exists.
+//! - Each time the account is about to act, it calls `enforce`. The Guard
+//!   looks for a recipient in token calls (`transfer`, `transfer_from`,
+//!   `approve`) and asks the Registry `is_listed(recipient)`. If yes, it
+//!   panics, which stops the whole transaction.
+//! - If the Registry can't be reached, the call fails, so the payment is
+//!   stopped too (fail closed).
+
+use soroban_sdk::{
+    auth::{Context, ContractContext},
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
+    panic_with_error, symbol_short, Address, Env, MuxedAddress, Symbol, TryFromVal, Val, Vec,
+};
+use stellar_accounts::{
+    policies::Policy,
+    smart_account::{ContextRule, Signer},
+};
+
+/// The one question the Guard asks the Registry.
+#[contractclient(name = "RegistryReader")]
+pub trait RegistryInterface {
+    fn is_listed(env: Env, address: Address) -> bool;
+}
+
+#[contracttype]
+#[derive(Clone)]
+pub enum DataKey {
+    /// The Registry contract this Guard checks.
+    Registry,
+    /// Marks that `smart_account` installed the Guard on rule `id`.
+    Installed(Address, u32),
+}
+
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum GuardError {
+    /// The payment is going to an address the Registry has listed. Blocked.
+    RecipientListed = 1,
+    /// This account/rule never installed the Guard.
+    NotInstalled = 2,
+    /// This account/rule already installed the Guard.
+    AlreadyInstalled = 3,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GuardInstalled {
+    #[topic]
+    pub smart_account: Address,
+    pub context_rule_id: u32,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GuardUninstalled {
+    #[topic]
+    pub smart_account: Address,
+    pub context_rule_id: u32,
+}
+
+const TTL_EXTEND_TO: u32 = 518_400; // ~30 days
+const TTL_THRESHOLD: u32 = 120_960; // ~7 days
+
+#[contract]
+pub struct Guard;
+
+#[contractimpl]
+impl Guard {
+    /// Runs once at deploy: remember which Registry to check.
+    pub fn __constructor(e: Env, registry: Address) {
+        e.storage().instance().set(&DataKey::Registry, &registry);
+    }
+
+    /// Which Registry this Guard checks, so anyone can verify it.
+    pub fn registry(e: Env) -> Address {
+        e.storage().instance().get(&DataKey::Registry).unwrap()
+    }
+}
+
+/// Finds who would receive money (or spending rights) in this call, if anyone.
+fn recipient(e: &Env, ctx: &ContractContext) -> Option<Address> {
+    // Standard token functions (SEP-41 / Stellar Asset Contract):
+    //   transfer(from, to, amount)                -> `to` is argument 1
+    //   transfer_from(spender, from, to, amount)  -> `to` is argument 2
+    //   approve(from, spender, amount, expiry)    -> `spender` is argument 1
+    let index = if ctx.fn_name == symbol_short!("transfer") {
+        1
+    } else if ctx.fn_name == Symbol::new(e, "transfer_from") {
+        2
+    } else if ctx.fn_name == symbol_short!("approve") {
+        1
+    } else {
+        return None;
+    };
+    let val: Val = ctx.args.get(index)?;
+    // `to` may be a plain address or a "muxed" one (address + memo id).
+    // Either way, check the real address underneath.
+    MuxedAddress::try_from_val(e, &val).ok().map(|m| m.address())
+}
+
+fn require_installed(e: &Env, rule: &ContextRule, smart_account: &Address) -> DataKey {
+    let key = DataKey::Installed(smart_account.clone(), rule.id);
+    if !e.storage().persistent().has(&key) {
+        panic_with_error!(e, GuardError::NotInstalled);
+    }
+    key
+}
+
+#[contractimpl]
+impl Policy for Guard {
+    /// No settings needed per account: the Registry is set at deploy.
+    type AccountParams = ();
+
+    fn enforce(
+        e: &Env,
+        context: Context,
+        _authenticated_signers: Vec<Signer>,
+        context_rule: ContextRule,
+        smart_account: Address,
+    ) {
+        smart_account.require_auth();
+        let key = require_installed(e, &context_rule, &smart_account);
+        e.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+
+        if let Context::Contract(ctx) = &context {
+            if let Some(to) = recipient(e, ctx) {
+                let registry = RegistryReader::new(e, &Guard::registry(e.clone()));
+                if registry.is_listed(&to) {
+                    panic_with_error!(e, GuardError::RecipientListed);
+                }
+            }
+        }
+    }
+
+    fn install(e: &Env, _params: (), context_rule: ContextRule, smart_account: Address) {
+        smart_account.require_auth();
+        let key = DataKey::Installed(smart_account.clone(), context_rule.id);
+        if e.storage().persistent().has(&key) {
+            panic_with_error!(e, GuardError::AlreadyInstalled);
+        }
+        e.storage().persistent().set(&key, &true);
+        e.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        GuardInstalled { smart_account, context_rule_id: context_rule.id }.publish(e);
+    }
+
+    fn uninstall(e: &Env, context_rule: ContextRule, smart_account: Address) {
+        smart_account.require_auth();
+        let key = require_installed(e, &context_rule, &smart_account);
+        e.storage().persistent().remove(&key);
+        GuardUninstalled { smart_account, context_rule_id: context_rule.id }.publish(e);
+    }
+}
+
+mod test;

@@ -12,7 +12,8 @@ Status: early setup, Stellar **testnet** only.
 ## Layout
 
 ```
-contracts/        Soroban smart contracts (one folder each)
+contracts/        Soroban smart contracts: hello-world, registry, guard
+docs/             Plans and notes (registry-plan.md, guard-notes.md)
 Cargo.toml        Rust workspace
 ```
 

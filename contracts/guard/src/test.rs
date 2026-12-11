@@ -1,0 +1,166 @@
+#![cfg(test)]
+// Practice runs for the Guard. Each test sets up a pretend blockchain with:
+//  - the real Registry (5 reporters, 3 needed), where one scam address is listed,
+//  - the Guard, pointed at that Registry,
+//  - a pretend smart account that has installed the Guard.
+// Then it hands the Guard a payment and checks: blocked or allowed?
+
+use super::*;
+use registry::Registry;
+use soroban_sdk::{
+    auth::{Context, ContractContext},
+    symbol_short,
+    testutils::Address as _,
+    vec, Address, Env, IntoVal, String, Symbol, Val, Vec,
+};
+use stellar_accounts::smart_account::{ContextRule, ContextRuleType};
+
+struct Setup {
+    env: Env,
+    guard: GuardClient<'static>,
+    registry_id: Address,
+    account: Address,
+    rule: ContextRule,
+    token: Address,
+    scammer: Address,
+    friend: Address,
+}
+
+fn setup() -> Setup {
+    let env = Env::default();
+    env.mock_all_auths(); // pretend every signature is valid
+
+    // The real Registry, with one scam address listed by 3 of 5 reporters.
+    let reporters: Vec<Address> = vec![
+        &env,
+        Address::generate(&env),
+        Address::generate(&env),
+        Address::generate(&env),
+        Address::generate(&env),
+        Address::generate(&env),
+    ];
+    let registry_id = env.register(Registry, (reporters.clone(), 3u32));
+    let registry = registry::RegistryClient::new(&env, &registry_id);
+    let scammer = Address::generate(&env);
+    for i in 0..3 {
+        registry.report(&reporters.get(i).unwrap(), &scammer);
+    }
+    assert!(registry.is_listed(&scammer));
+
+    // The Guard, pointed at that Registry.
+    let guard_id = env.register(Guard, (registry_id.clone(),));
+    let guard = GuardClient::new(&env, &guard_id);
+
+    // A pretend smart account with one rule that uses the Guard.
+    let account = Address::generate(&env);
+    let rule = ContextRule {
+        id: 0,
+        context_type: ContextRuleType::Default,
+        name: String::from_str(&env, "default"),
+        signers: Vec::new(&env),
+        signer_ids: Vec::new(&env),
+        policies: vec![&env, guard_id.clone()],
+        policy_ids: vec![&env, 0u32],
+        valid_until: None,
+    };
+    guard.install(&(), &rule, &account);
+
+    let token = Address::generate(&env);
+    let friend = Address::generate(&env);
+    Setup { env, guard, registry_id, account, rule, token, scammer, friend }
+}
+
+/// Builds "the account wants to call `fn_name` on `token` with these args".
+fn call(env: &Env, token: &Address, fn_name: Symbol, args: Vec<Val>) -> Context {
+    let _ = env;
+    Context::Contract(ContractContext { contract: token.clone(), fn_name, args })
+}
+
+fn transfer(s: &Setup, to: &Address) -> Context {
+    let args = vec![&s.env, s.account.into_val(&s.env), to.into_val(&s.env), 100_i128.into_val(&s.env)];
+    call(&s.env, &s.token, symbol_short!("transfer"), args)
+}
+
+// Test 1: a payment to a listed scam address is blocked.
+#[test]
+fn transfer_to_listed_address_is_blocked() {
+    let s = setup();
+    let result = s.guard.try_enforce(&transfer(&s, &s.scammer), &Vec::new(&s.env), &s.rule, &s.account);
+    assert_eq!(result, Err(Ok(GuardError::RecipientListed.into())));
+}
+
+// Test 2: a payment to a normal address goes through.
+#[test]
+fn transfer_to_clean_address_is_allowed() {
+    let s = setup();
+    s.guard.enforce(&transfer(&s, &s.friend), &Vec::new(&s.env), &s.rule, &s.account);
+}
+
+// Test 3: `transfer_from` (spending someone's allowance) to a scammer is blocked too.
+#[test]
+fn transfer_from_to_listed_address_is_blocked() {
+    let s = setup();
+    let args = vec![
+        &s.env,
+        s.account.into_val(&s.env),
+        s.friend.into_val(&s.env),
+        s.scammer.into_val(&s.env),
+        100_i128.into_val(&s.env),
+    ];
+    let ctx = call(&s.env, &s.token, Symbol::new(&s.env, "transfer_from"), args);
+    let result = s.guard.try_enforce(&ctx, &Vec::new(&s.env), &s.rule, &s.account);
+    assert_eq!(result, Err(Ok(GuardError::RecipientListed.into())));
+}
+
+// Test 4: giving a scammer permission to spend your tokens (`approve`) is blocked.
+#[test]
+fn approve_listed_spender_is_blocked() {
+    let s = setup();
+    let args = vec![
+        &s.env,
+        s.account.into_val(&s.env),
+        s.scammer.into_val(&s.env),
+        100_i128.into_val(&s.env),
+        1000_u32.into_val(&s.env),
+    ];
+    let ctx = call(&s.env, &s.token, symbol_short!("approve"), args);
+    let result = s.guard.try_enforce(&ctx, &Vec::new(&s.env), &s.rule, &s.account);
+    assert_eq!(result, Err(Ok(GuardError::RecipientListed.into())));
+}
+
+// Test 5: calls that don't move money are never blocked, even if they mention a scammer.
+#[test]
+fn non_payment_call_is_allowed() {
+    let s = setup();
+    let args = vec![&s.env, s.scammer.into_val(&s.env)];
+    let ctx = call(&s.env, &s.token, symbol_short!("balance"), args);
+    s.guard.enforce(&ctx, &Vec::new(&s.env), &s.rule, &s.account);
+}
+
+// Test 6: the Guard refuses to run for an account that never installed it.
+#[test]
+fn enforce_without_install_is_refused() {
+    let s = setup();
+    let stranger = Address::generate(&s.env);
+    let result = s.guard.try_enforce(&transfer(&s, &s.friend), &Vec::new(&s.env), &s.rule, &stranger);
+    assert_eq!(result, Err(Ok(GuardError::NotInstalled.into())));
+}
+
+// Test 7: installing twice is refused, and after uninstalling the Guard stops answering.
+#[test]
+fn install_and_uninstall_lifecycle() {
+    let s = setup();
+    assert_eq!(s.guard.try_install(&(), &s.rule, &s.account), Err(Ok(GuardError::AlreadyInstalled.into())));
+
+    s.guard.uninstall(&s.rule, &s.account);
+    let result = s.guard.try_enforce(&transfer(&s, &s.friend), &Vec::new(&s.env), &s.rule, &s.account);
+    assert_eq!(result, Err(Ok(GuardError::NotInstalled.into())));
+    assert_eq!(s.guard.try_uninstall(&s.rule, &s.account), Err(Ok(GuardError::NotInstalled.into())));
+}
+
+// Test 8: the Guard remembers which Registry it checks.
+#[test]
+fn registry_address_is_visible() {
+    let s = setup();
+    assert_eq!(s.guard.registry(), s.registry_id);
+}
