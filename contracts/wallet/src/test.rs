@@ -28,6 +28,12 @@ use stellar_accounts::smart_account::AuthDigestPreimage;
 
 const EXPIRATION_LEDGER: u32 = 100;
 
+/// Every signature needs a fresh number ("nonce") so it can't be replayed.
+static NEXT_NONCE: core::sync::atomic::AtomicI64 = core::sync::atomic::AtomicI64::new(1);
+fn nonce() -> i64 {
+    NEXT_NONCE.fetch_add(1, core::sync::atomic::Ordering::Relaxed)
+}
+
 /// The wallet owner's "key": a test contract that approves whatever it is asked.
 #[contract]
 struct OwnerKey;
@@ -46,6 +52,7 @@ struct World {
     wallet: Address,
     owner: Address,
     token: TokenClient<'static>,
+    holds: holds::HoldsClient<'static>,
     scammer: Address,
     friend: Address,
 }
@@ -75,12 +82,14 @@ fn world_with_guard(install_guard: bool) -> World {
         registry.report(&reporters.get(i).unwrap(), &scammer);
     }
 
-    let guard_id = env.register(guard::Guard, (registry_id,));
+    let holds_id = env.register(holds::Holds, ());
+    let holds = holds::HoldsClient::new(&env, &holds_id);
+    let guard_id = env.register(guard::Guard, (registry_id, holds_id));
 
     let owner = env.register(OwnerKey, ());
     let signers = vec![&env, Signer::Delegated(owner.clone())];
     let policies: Map<Address, Val> = if install_guard {
-        map![&env, (guard_id, ().into_val(&env))]
+        map![&env, (guard_id.clone(), ().into_val(&env))]
     } else {
         Map::new(&env)
     };
@@ -92,7 +101,7 @@ fn world_with_guard(install_guard: bool) -> World {
     let token = TokenClient::new(&env, &sac.address());
 
     let friend = Address::generate(&env);
-    World { env, wallet, owner, token, scammer, friend }
+    World { env, wallet, owner, token, holds, scammer, friend }
 }
 
 fn to_scval<T: IntoVal<Env, Val>>(e: &Env, v: T) -> ScVal {
@@ -131,11 +140,20 @@ fn pay(w: &World, to: &Address, amount: i128, with_owner_signature: bool) -> boo
         "transfer",
         std::vec![to_scval(e, w.wallet.clone()), to_scval(e, to.clone()), to_scval(e, amount)],
     );
+    sign_as_wallet(w, root, with_owner_signature);
+    w.token.try_transfer(&w.wallet, to, &amount).is_ok()
+}
+
+/// Signs `root` (one call the wallet must approve) with real signatures,
+/// exactly like a wallet app would, and loads them for the next call.
+fn sign_as_wallet(w: &World, root: SorobanAuthorizedInvocation, with_owner_signature: bool) {
+    let e = &w.env;
+    let (wallet_nonce, owner_nonce) = (nonce(), nonce());
 
     // What the network asks the wallet to approve.
     let payload = HashIdPreimage::SorobanAuthorization(HashIdPreimageSorobanAuthorization {
         network_id: XdrHash(e.ledger().get().network_id),
-        nonce: 1,
+        nonce: wallet_nonce,
         signature_expiration_ledger: EXPIRATION_LEDGER,
         invocation: root.clone(),
     });
@@ -150,7 +168,7 @@ fn pay(w: &World, to: &Address, amount: i128, with_owner_signature: bool) -> boo
         signers: map![e, (signer, Bytes::new(e))],
         context_rule_ids: vec![e, 0u32],
     };
-    let mut entries = std::vec![entry(&w.wallet, 1, to_scval(e, wallet_sig), root)];
+    let mut entries = std::vec![entry(&w.wallet, wallet_nonce, to_scval(e, wallet_sig), root)];
 
     // The owner's own approval of exactly this request.
     if with_owner_signature {
@@ -161,7 +179,7 @@ fn pay(w: &World, to: &Address, amount: i128, with_owner_signature: bool) -> boo
         };
         entries.push(entry(
             &w.owner,
-            2,
+            owner_nonce,
             ScVal::Void,
             invocation(&w.wallet, "__check_auth", std::vec![to_scval(e, preimage)]),
         ));
@@ -169,7 +187,6 @@ fn pay(w: &World, to: &Address, amount: i128, with_owner_signature: bool) -> boo
 
     // --- real phase: no shortcuts, every signature is checked ---
     e.set_auths(&entries);
-    w.token.try_transfer(&w.wallet, to, &amount).is_ok()
 }
 
 // E2E 1: paying a normal address works, and the money arrives.
@@ -203,6 +220,34 @@ fn wallet_payment_without_owner_signature_fails() {
 #[test]
 fn wallet_without_guard_can_pay_listed_address() {
     let w = world_with_guard(false);
+    assert!(pay(&w, &w.scammer, 100, true));
+    assert_eq!(w.token.balance(&w.scammer), 100);
+}
+
+// E2E 5: the 12-hour hold, with real signatures for every step, including the
+// owner's override request (which itself has to pass the wallet's rules).
+#[test]
+fn wallet_override_after_12_hour_hold() {
+    let w = world();
+    let e = &w.env;
+    e.ledger().with_mut(|l| l.timestamp = 1_000);
+
+    // Owner asks: "let me pay this listed address anyway".
+    let root = invocation(
+        &w.holds.address,
+        "request",
+        std::vec![to_scval(e, w.wallet.clone()), to_scval(e, w.scammer.clone())],
+    );
+    sign_as_wallet(&w, root, true);
+    let r = w.holds.try_request(&w.wallet, &w.scammer);
+    assert!(r.is_ok(), "{:?}", r);
+
+    // During the hold: still blocked.
+    assert!(!pay(&w, &w.scammer, 100, true));
+    assert_eq!(w.token.balance(&w.scammer), 0);
+
+    // After 12 hours: the owner's choice wins.
+    e.ledger().with_mut(|l| l.timestamp = 1_000 + holds::HOLD_SECONDS);
     assert!(pay(&w, &w.scammer, 100, true));
     assert_eq!(w.token.balance(&w.scammer), 100);
 }

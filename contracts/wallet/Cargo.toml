@@ -17,3 +17,4 @@ soroban-sdk = { workspace = true, features = ["testutils"] }
 # Used only in tests, for the end-to-end payment checks.
 registry = { path = "../registry" }
 guard = { path = "../guard" }
+holds = { path = "../holds" }

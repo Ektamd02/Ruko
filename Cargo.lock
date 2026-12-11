@@ -818,6 +818,7 @@ dependencies = [
 name = "guard"
 version = "0.0.0"
 dependencies = [
+ "holds",
  "registry",
  "soroban-sdk",
  "stellar-accounts",
@@ -898,6 +899,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
 dependencies = [
  "digest 0.10.7",
+]
+
+[[package]]
+name = "holds"
+version = "0.0.0"
+dependencies = [
+ "soroban-sdk",
 ]
 
 [[package]]
@@ -1987,6 +1995,7 @@ name = "wallet"
 version = "0.0.0"
 dependencies = [
  "guard",
+ "holds",
  "registry",
  "soroban-sdk",
  "stellar-accounts",

@@ -11,6 +11,10 @@
 //!   looks for a recipient in token calls (`transfer`, `transfer_from`,
 //!   `approve`, also when wrapped in an account's `execute`) and asks the Registry `is_listed(recipient)`. If yes, it
 //!   panics, which stops the whole transaction.
+//! - Hold: if the owner really wants to pay a listed address, they ask the
+//!   Holds contract (`contracts/holds`). The payment stays blocked for 12
+//!   hours (the hold), then is allowed for 48 hours, then the override
+//!   expires. The owner can cancel at any time.
 //! - If the Registry can't be reached, the call fails, so the payment is
 //!   stopped too (fail closed).
 
@@ -30,6 +34,21 @@ pub trait RegistryInterface {
     fn is_listed(env: Env, address: Address) -> bool;
 }
 
+/// An override request, as the Holds contract reports it.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OverrideStatus {
+    pub requested_at: u64,
+    pub unlocks_at: u64,
+    pub expires_at: u64,
+}
+
+/// The one question the Guard asks the Holds contract.
+#[contractclient(name = "HoldsReader")]
+pub trait HoldsInterface {
+    fn status(env: Env, wallet: Address, recipient: Address) -> Option<OverrideStatus>;
+}
+
 #[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
@@ -37,6 +56,8 @@ pub enum DataKey {
     Registry,
     /// Marks that `smart_account` installed the Guard on rule `id`.
     Installed(Address, u32),
+    /// The Holds contract where owners ask to pay a listed address anyway.
+    Holds,
 }
 
 #[contracterror]
@@ -49,6 +70,8 @@ pub enum GuardError {
     NotInstalled = 2,
     /// This account/rule already installed the Guard.
     AlreadyInstalled = 3,
+    /// An override was requested, but the 12-hour hold is not over yet.
+    HoldNotOver = 4,
 }
 
 #[contractevent]
@@ -75,14 +98,20 @@ pub struct Guard;
 
 #[contractimpl]
 impl Guard {
-    /// Runs once at deploy: remember which Registry to check.
-    pub fn __constructor(e: Env, registry: Address) {
+    /// Runs once at deploy: remember which Registry and Holds contracts to check.
+    pub fn __constructor(e: Env, registry: Address, holds: Address) {
         e.storage().instance().set(&DataKey::Registry, &registry);
+        e.storage().instance().set(&DataKey::Holds, &holds);
     }
 
     /// Which Registry this Guard checks, so anyone can verify it.
     pub fn registry(e: Env) -> Address {
         e.storage().instance().get(&DataKey::Registry).unwrap()
+    }
+
+    /// Which Holds contract this Guard checks for overrides.
+    pub fn holds(e: Env) -> Address {
+        e.storage().instance().get(&DataKey::Holds).unwrap()
     }
 }
 
@@ -145,7 +174,20 @@ impl Policy for Guard {
             if let Some(to) = recipient(e, ctx) {
                 let registry = RegistryReader::new(e, &Guard::registry(e.clone()));
                 if registry.is_listed(&to) {
-                    panic_with_error!(e, GuardError::RecipientListed);
+                    // Listed. Only allowed if the owner asked for an override,
+                    // the 12-hour hold is over, and it hasn't expired.
+                    match HoldsReader::new(e, &Guard::holds(e.clone())).status(&smart_account, &to) {
+                        Some(o) => {
+                            let now = e.ledger().timestamp();
+                            if now < o.unlocks_at {
+                                panic_with_error!(e, GuardError::HoldNotOver);
+                            }
+                            if now >= o.expires_at {
+                                panic_with_error!(e, GuardError::RecipientListed);
+                            }
+                        }
+                        None => panic_with_error!(e, GuardError::RecipientListed),
+                    }
                 }
             }
         }

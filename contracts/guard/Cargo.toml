@@ -16,3 +16,4 @@ stellar-accounts = { workspace = true }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 # The real Registry contract, used only in tests.
 registry = { path = "../registry" }
+holds = { path = "../holds" }

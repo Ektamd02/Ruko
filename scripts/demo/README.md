@@ -1,24 +1,22 @@
 # Ruko testnet demo
 
-One command, two real payments from the Ruko demo wallet on Stellar testnet:
-
-1. 1 XLM to a normal address: **sent** (prints the explorer link).
-2. 1 XLM to an address listed in the Ruko Registry: **blocked** by the Ruko Guard. Nothing is sent and no fee is spent.
+Real payments from the Ruko demo wallet on Stellar testnet.
 
 ```bash
 cd scripts/demo
 npm install
-node demo.mjs
+node demo.mjs          # 1 XLM to a normal address: SENT. 1 XLM to the listed address: BLOCKED.
+node demo.mjs hold     # owner asks to pay the listed address anyway (starts the 12-hour hold)
+node demo.mjs status   # when the hold ends and when the override expires
+node demo.mjs cancel   # cancel the override
 ```
 
-Needs `stellar-cli` with these keys on the machine: `ruko-dev` (wallet owner, pays fees),
-`ruko-test-friend` (normal recipient) and `ruko-test-scammer` (listed recipient).
-The demo wallet must hold some test XLM.
+After `hold`, running `node demo.mjs` again during the 12 hours still shows
+BLOCKED (Guard error #4). After 12 hours, the payment to that address goes
+through, for 48 hours.
 
-How the signing works (smart wallets sign differently from normal accounts):
-the script asks the network what the wallet must approve, builds the wallet's
-OpenZeppelin `AuthPayload` (rule 0, owner `ruko-dev`) and the owner's approval of
-that exact request, then re-runs the transaction with real checks. That run
-includes the Guard. If the Guard says no, the script stops before sending.
+Needs `stellar-cli` with these keys on the machine: `ruko-dev` (wallet owner,
+pays fees), `ruko-test-friend` (normal recipient) and `ruko-test-scammer`
+(listed recipient). The demo wallet must hold some test XLM.
 
-Uses `@stellar/stellar-sdk` v16 (v17 changed its XDR API).
+How the signing works: see [docs/running-it.md](../../docs/running-it.md#how-the-demo-script-signs).

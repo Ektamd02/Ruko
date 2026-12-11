@@ -6,6 +6,12 @@
 //
 // Run:  cd scripts/demo && npm install && node demo.mjs
 //
+// The 12-hour hold:
+//   node demo.mjs hold     owner asks to pay the scam address anyway (starts 12h hold)
+//   node demo.mjs status   shows when the hold ends and when the override expires
+//   node demo.mjs cancel   owner cancels the override
+//   node demo.mjs          run again after 12h: the scam payment then goes through
+//
 // It uses keys saved by stellar-cli on this machine (`ruko-dev` signs as the
 // wallet owner and pays the network fee). No secret is stored in this file.
 
@@ -27,9 +33,10 @@ import { execSync } from "node:child_process";
 // ---------- settings ----------
 const RPC_URL = "https://soroban-testnet.stellar.org";
 const NETWORK = Networks.TESTNET;
-const WALLET = "CBFG6JFQRPMN7T472GEXXPHX7ZHMAXILSCSWPJ57LFBFXPT2YEDZ7VOU"; // Ruko demo wallet
+const WALLET = "CBJSWN3FOZW5AISHXAD6XNFWYYB7AOHX2W7YT6KWL6XZ5UBITMWRNSIU"; // Ruko demo wallet
 const REGISTRY = "CAPTOF5EQ322HSMERKTIYXSHT5KVX5RS3JFM65UDYOSPNT5OFQHBGIXR"; // Ruko Registry
-const GUARD = "CBHUOGEUUTPJ23CRFBJDEGZJVGJVJ7IWPI7BEN53CLEYSHJR5C4HIYT3"; // Ruko Guard
+const GUARD = "CBTCC2JA4JL3N2V5K3ZHSBXKOYEOYI6ON5SGONAA6JW2I46CXHPSO2RS"; // Ruko Guard
+const HOLDS = "CBVSZ3AJJBBUO6AFMX6SS3WIHZ5BQGSRER3G5TKEBHCRYZWSNIXXVJ6P"; // Ruko Holds (12h hold requests)
 const XLM = Asset.native().contractId(NETWORK); // the XLM token contract
 const AMOUNT = 10_000_000n; // 1 XLM (XLM has 7 decimals)
 const EXPLORER = "https://stellar.expert/explorer/testnet";
@@ -72,22 +79,25 @@ const xlmBalance = async (who) =>
   Number(await view(XLM, "balance", [new Address(who).toScVal()])) / 1e7;
 const isListed = (who) => view(REGISTRY, "is_listed", [new Address(who).toScVal()]);
 
-/**
- * Asks the wallet to send `AMOUNT` XLM to `to`, signed the way a smart wallet
- * signs. Returns { ok: true, txHash } or { ok: false, reason }.
- */
-async function pay(to) {
-  const args = [
+/** Asks the wallet to send `AMOUNT` XLM to `to`. */
+const pay = (to) =>
+  walletCall(XLM, "transfer", [
     new Address(WALLET).toScVal(),
     new Address(to).toScVal(),
     nativeToScVal(AMOUNT, { type: "i128" }),
-  ];
+  ]);
+
+/**
+ * Makes the wallet call `contract.fn(args)`, signed the way a smart wallet
+ * signs. Returns { ok: true, txHash, retval } or { ok: false, reason, events }.
+ */
+async function walletCall(contract, fn, args) {
   const build = async (auth) =>
     new TransactionBuilder(await server.getAccount(owner.publicKey()), {
       fee: "1000000",
       networkPassphrase: NETWORK,
     })
-      .addOperation(Operation.invokeContractFunction({ contract: XLM, function: "transfer", args, auth }))
+      .addOperation(Operation.invokeContractFunction({ contract, function: fn, args, auth }))
       .setTimeout(120)
       .build();
 
@@ -154,31 +164,62 @@ async function pay(to) {
   if (sent.status === "ERROR") return { ok: false, reason: JSON.stringify(sent.errorResult) };
   const done = await server.pollTransaction(sent.hash, { attempts: 30 });
   if (done.status !== "SUCCESS") return { ok: false, reason: `transaction ${done.status}`, txHash: sent.hash };
-  return { ok: true, txHash: sent.hash };
+  return { ok: true, txHash: sent.hash, retval: done.returnValue };
 }
 
-/** Was it the Ruko Guard that said no? Reads the network's step-by-step trace. */
-function blockedByGuard(events) {
-  return events.some((e) => {
+/** Which Guard error (if any) stopped it? Reads the network's step-by-step trace. */
+function guardError(events) {
+  for (const e of events) {
     const ev = e.event();
-    if (!ev.contractId() || Address.contract(ev.contractId()).toString() !== GUARD) return false;
+    if (!ev.contractId() || Address.contract(ev.contractId()).toString() !== GUARD) continue;
     const topics = ev.body().v0().topics().map((t) => { try { return String(scValToNative(t)); } catch { return ""; } });
     let data;
-    try { data = scValToNative(ev.body().v0().data()); } catch { return false; }
-    // The Guard's error #1 is "RecipientListed".
-    return topics.includes("error") && Array.isArray(data) && data[0] === "failing with contract error" && data[1] === 1;
-  });
+    try { data = scValToNative(ev.body().v0().data()); } catch { continue; }
+    if (topics.includes("error") && Array.isArray(data) && data[0] === "failing with contract error") return data[1];
+  }
+  return null;
 }
 
 function explain(result) {
-  if (blockedByGuard(result.events ?? [])) {
-    return "the Ruko Guard asked the Registry, got YES (listed), and refused the payment (Guard error #1, RecipientListed).";
+  switch (guardError(result.events ?? [])) {
+    case 1: // RecipientListed
+      return "the Ruko Guard asked the Registry, got YES (listed), and refused the payment (Guard error #1).";
+    case 4: // HoldNotOver
+      return "the owner asked to pay anyway, but the 12-hour hold is not over yet (Guard error #4).";
+    default:
+      return String(result.reason).split("\n")[0];
   }
-  return String(result.reason).split("\n")[0];
+}
+
+const when = (unix) => new Date(Number(unix) * 1000).toLocaleString();
+
+async function overrideStatus() {
+  return view(HOLDS, "status", [new Address(WALLET).toScVal(), new Address(scammer).toScVal()]);
 }
 
 // ---------- the demo ----------
 async function main() {
+  const mode = process.argv[2];
+  const pair = [new Address(WALLET).toScVal(), new Address(scammer).toScVal()];
+  if (mode === "hold") {
+    console.log("Owner asks to pay the listed address anyway (starts the 12-hour hold)...");
+    const r = await walletCall(HOLDS, "request", pair);
+    if (!r.ok) return console.log(`Failed: ${explain(r)}`);
+    const o = scValToNative(r.retval);
+    console.log(`Done: ${EXPLORER}/tx/${r.txHash}`);
+    console.log(`Payments to ${scammer} stay blocked until ${when(o.unlocks_at)},`);
+    console.log(`then are allowed until ${when(o.expires_at)}. Cancel any time: node demo.mjs cancel`);
+    return;
+  }
+  if (mode === "cancel") {
+    const r = await walletCall(HOLDS, "cancel", pair);
+    return console.log(r.ok ? `Override cancelled: ${EXPLORER}/tx/${r.txHash}` : `Failed: ${explain(r)}`);
+  }
+  if (mode === "status") {
+    const o = await overrideStatus();
+    return console.log(o ? `Override: held until ${when(o.unlocks_at)}, then allowed until ${when(o.expires_at)}.` : "No override. Payments to the listed address are blocked.");
+  }
+
   console.log("\nRUKO TESTNET DEMO");
   console.log("=================");
   console.log(`Wallet:   ${EXPLORER}/contract/${WALLET}`);
@@ -191,7 +232,12 @@ async function main() {
   ]) {
     console.log(`--- Paying 1 XLM to ${label} ---`);
     console.log(`To: ${to}`);
-    console.log(`Listed in the Ruko Registry? ${(await isListed(to)) ? "YES" : "no"}`);
+    const listed = await isListed(to);
+    console.log(`Listed in the Ruko Registry? ${listed ? "YES" : "no"}`);
+    if (listed) {
+      const o = await overrideStatus();
+      if (o) console.log(`Owner asked to pay anyway: held until ${when(o.unlocks_at)}, then allowed until ${when(o.expires_at)}.`);
+    }
     const result = await pay(to);
     if (result.ok) {
       console.log(`Result: SENT. See it: ${EXPLORER}/tx/${result.txHash}`);
