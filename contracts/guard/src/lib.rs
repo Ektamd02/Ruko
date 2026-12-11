@@ -9,7 +9,7 @@
 //!   can move money**, so no path around it exists.
 //! - Each time the account is about to act, it calls `enforce`. The Guard
 //!   looks for a recipient in token calls (`transfer`, `transfer_from`,
-//!   `approve`) and asks the Registry `is_listed(recipient)`. If yes, it
+//!   `approve`, also when wrapped in an account's `execute`) and asks the Registry `is_listed(recipient)`. If yes, it
 //!   panics, which stops the whole transaction.
 //! - If the Registry can't be reached, the call fails, so the payment is
 //!   stopped too (fail closed).
@@ -88,6 +88,16 @@ impl Guard {
 
 /// Finds who would receive money (or spending rights) in this call, if anyone.
 fn recipient(e: &Env, ctx: &ContractContext) -> Option<Address> {
+    // Some smart accounts have `execute(target, target_fn, target_args)`, which
+    // makes the account itself call another contract. Look inside it, or a
+    // payment could slip through wrapped in `execute`.
+    if ctx.fn_name == symbol_short!("execute") && ctx.args.len() == 3 {
+        let target = Address::try_from_val(e, &ctx.args.get(0)?).ok()?;
+        let fn_name = Symbol::try_from_val(e, &ctx.args.get(1)?).ok()?;
+        let args = Vec::<Val>::try_from_val(e, &ctx.args.get(2)?).ok()?;
+        return recipient(e, &ContractContext { contract: target, fn_name, args });
+    }
+
     // Standard token functions (SEP-41 / Stellar Asset Contract):
     //   transfer(from, to, amount)                -> `to` is argument 1
     //   transfer_from(spender, from, to, amount)  -> `to` is argument 2

@@ -15,6 +15,7 @@ transaction.
 | `transfer(from, to, amount)` | `to` (muxed addresses are checked by their real address) |
 | `transfer_from(spender, from, to, amount)` | `to` |
 | `approve(from, spender, amount, expiry)` | `spender` |
+| `execute(target, fn, args)` on a smart account | looks inside and checks the wrapped call |
 
 Any other call is allowed. If the Registry can't be reached, the call fails, so
 the payment is stopped (fail closed).
@@ -32,9 +33,21 @@ OpenZeppelin `stellar-accounts` 0.8.0 needs `soroban-sdk` 28, so the whole
 workspace moved from 29 to 28 on 2026-12-11. The Registry already on testnet
 was built with 29; its functions are the same.
 
+## Ruko Wallet (`contracts/wallet`)
+
+An OpenZeppelin smart account with one Default rule (signers + the Guard).
+It has no `execute` function on purpose. End-to-end tests in
+`contracts/wallet/src/test.rs` use real signatures (no shortcuts) and a real
+token: paying a normal address works, paying a listed address is blocked and
+no money moves, no owner signature means nothing moves, and the same wallet
+without the Guard *can* pay the scammer (proving it is the Guard that blocks).
+
 ## Next
 
-1. End-to-end test with a real OpenZeppelin smart account (signer + Guard
-   installed on its rule) making a real token transfer.
-2. Deploy the Guard to testnet, pointed at the live Registry.
-3. Later: "hold" instead of only "block" (e.g. a delay before the payment).
+1. W4 testnet demo script: sign smart-account auth entries (pin
+   smart-account-kit to the stellar-accounts 0.8.0 signing digest) and make a
+   real payment from the demo wallet, once to a normal address and once to the
+   listed address.
+2. Stretch: 12h hold instead of only block.
+3. Make sure the Guard is on every money-moving rule, including rules that
+   change the Guard itself.

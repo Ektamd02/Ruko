@@ -20,3 +20,15 @@ A running list of every contract we put on a Stellar network.
 | ruko-reporter-5 | `GAVGCNEA4DVRZRA5RGPSP77WFW7GM32KUCAFQKDAXEG5PDICU5WDS6RZ` |
 
 Secret keys stay on this Mac (`~/.config/stellar`), never in the repo.
+
+## Testnet: Guard and demo wallet (2026-12-11, soroban-sdk 28, OZ stellar-accounts 0.8.0)
+
+| Contract | Contract ID | Notes |
+|----------|-------------|-------|
+| guard | `CBHUOGEUUTPJ23CRFBJDEGZJVGJVJ7IWPI7BEN53CLEYSHJR5C4HIYT3` | Points at the registry above (`registry()` returns `CAPTOF5E…BGIXR`). |
+| wallet (`ruko_wallet_demo`) | `CBFG6JFQRPMN7T472GEXXPHX7ZHMAXILSCSWPJ57LFBFXPT2YEDZ7VOU` | Default rule: signer = `ruko-dev` (delegated), policy = guard. |
+| wallet (spare) | `CDMP57UGUCYOIJN2E2CTHJFCJTUAHEF52ZUCZVQBOPYVDNO6MAY2QPNA` | Same setup, created while testing the CLI argument format. Not used. |
+
+A real payment from the demo wallet on testnet needs signed smart-account auth
+entries (not supported by plain `stellar contract invoke`). That is the W4
+testnet demo script.

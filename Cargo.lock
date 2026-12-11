@@ -1983,6 +1983,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "wallet"
+version = "0.0.0"
+dependencies = [
+ "guard",
+ "registry",
+ "soroban-sdk",
+ "stellar-accounts",
+]
+
+[[package]]
 name = "wasi"
 version = "0.11.1+wasi-snapshot-preview1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

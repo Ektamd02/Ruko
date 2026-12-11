@@ -158,7 +158,24 @@ fn install_and_uninstall_lifecycle() {
     assert_eq!(s.guard.try_uninstall(&s.rule, &s.account), Err(Ok(GuardError::NotInstalled.into())));
 }
 
-// Test 8: the Guard remembers which Registry it checks.
+// Test 8: a payment wrapped in a smart account's `execute(...)` is still checked.
+#[test]
+fn transfer_wrapped_in_execute_is_blocked() {
+    let s = setup();
+    let inner: Vec<Val> =
+        vec![&s.env, s.account.into_val(&s.env), s.scammer.into_val(&s.env), 100_i128.into_val(&s.env)];
+    let args = vec![
+        &s.env,
+        s.token.into_val(&s.env),
+        symbol_short!("transfer").into_val(&s.env),
+        inner.into_val(&s.env),
+    ];
+    let ctx = call(&s.env, &s.account, symbol_short!("execute"), args);
+    let result = s.guard.try_enforce(&ctx, &Vec::new(&s.env), &s.rule, &s.account);
+    assert_eq!(result, Err(Ok(GuardError::RecipientListed.into())));
+}
+
+// Test 9: the Guard remembers which Registry it checks.
 #[test]
 fn registry_address_is_visible() {
     let s = setup();
