@@ -171,3 +171,4 @@ impl Registry {
 }
 
 mod test;
+mod fuzz_test;

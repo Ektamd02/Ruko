@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 0a43b03bd93230b70dd6501e1b26c8b03d3c8e6cb2afff4ddd9beffc2767b17d # shrinks to kind = Approve, to_scammer = true, amount = 0, depth = 0

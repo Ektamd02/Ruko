@@ -235,3 +235,4 @@ impl Policy for Guard {
 }
 
 mod test;
+mod fuzz_test;

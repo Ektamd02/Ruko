@@ -13,3 +13,5 @@ soroban-sdk = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+# Random ("fuzz") tests: tries many random inputs against the rules.
+proptest = "1"
