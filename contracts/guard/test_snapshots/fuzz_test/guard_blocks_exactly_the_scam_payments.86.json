@@ -181,28 +181,15 @@
                               {
                                 "vec": [
                                   {
-                                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
+                                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
                                   },
                                   {
-                                    "symbol": "execute"
+                                    "symbol": "balance"
                                   },
                                   {
                                     "vec": [
                                       {
-                                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
-                                      },
-                                      {
-                                        "symbol": "mint"
-                                      },
-                                      {
-                                        "vec": [
-                                          {
-                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
-                                          },
-                                          {
-                                            "i128": "469948052"
-                                          }
-                                        ]
+                                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
                                       }
                                     ]
                                   }

@@ -23,7 +23,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 
-const REGISTRY = process.env.RUKO_REGISTRY ?? "CAPTOF5EQ322HSMERKTIYXSHT5KVX5RS3JFM65UDYOSPNT5OFQHBGIXR";
+const REGISTRY = process.env.RUKO_REGISTRY ?? "CA3QNE6I76ZFDI4MHIKPLDULDDEQWF4HOEWXVJZXAXDUVSQU67YNKN4L";
 const NETWORK = process.env.RUKO_NETWORK ?? "testnet";
 const EXPLORER = `https://stellar.expert/explorer/${NETWORK}`;
 

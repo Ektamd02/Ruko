@@ -192,21 +192,15 @@
                                         "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
                                       },
                                       {
-                                        "symbol": "approve"
+                                        "symbol": "mint"
                                       },
                                       {
                                         "vec": [
                                           {
-                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
+                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
                                           },
                                           {
-                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
-                                          },
-                                          {
-                                            "i128": "469527865"
-                                          },
-                                          {
-                                            "u32": 1000
+                                            "i128": "620373838"
                                           }
                                         ]
                                       }

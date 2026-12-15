@@ -321,7 +321,7 @@
   "ledger": {
     "protocol_version": 28,
     "sequence_number": 0,
-    "timestamp": 183844200,
+    "timestamp": 230982080,
     "network_id": "0000000000000000000000000000000000000000000000000000000000000000",
     "base_reserve": 0,
     "min_persistent_entry_ttl": 4096,
@@ -509,7 +509,7 @@
               },
               "durability": "persistent",
               "val": {
-                "u64": "183801000"
+                "u64": "230876817"
               }
             }
           },

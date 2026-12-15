@@ -173,10 +173,10 @@
                           "val": {
                             "vec": [
                               {
-                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
+                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
                               },
                               {
-                                "symbol": "execute"
+                                "symbol": "approve"
                               },
                               {
                                 "vec": [
@@ -184,27 +184,13 @@
                                     "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
                                   },
                                   {
-                                    "symbol": "execute"
+                                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
                                   },
                                   {
-                                    "vec": [
-                                      {
-                                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
-                                      },
-                                      {
-                                        "symbol": "mint"
-                                      },
-                                      {
-                                        "vec": [
-                                          {
-                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
-                                          },
-                                          {
-                                            "i128": "481327188"
-                                          }
-                                        ]
-                                      }
-                                    ]
+                                    "i128": "80992210"
+                                  },
+                                  {
+                                    "u32": 1000
                                   }
                                 ]
                               }

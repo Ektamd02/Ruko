@@ -173,16 +173,20 @@
                           "val": {
                             "vec": [
                               {
-                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
+                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
                               },
                               {
-                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
+                                "symbol": "mint"
                               },
                               {
-                                "i128": "0"
-                              },
-                              {
-                                "u32": 1000
+                                "vec": [
+                                  {
+                                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
+                                  },
+                                  {
+                                    "i128": "0"
+                                  }
+                                ]
                               }
                             ]
                           }
@@ -192,7 +196,7 @@
                             "symbol": "contract"
                           },
                           "val": {
-                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
+                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
                           }
                         },
                         {
@@ -200,7 +204,7 @@
                             "symbol": "fn_name"
                           },
                           "val": {
-                            "symbol": "approve"
+                            "symbol": "execute"
                           }
                         }
                       ]

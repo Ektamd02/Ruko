@@ -173,10 +173,10 @@
                           "val": {
                             "vec": [
                               {
-                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
+                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
                               },
                               {
-                                "symbol": "transfer"
+                                "symbol": "execute"
                               },
                               {
                                 "vec": [
@@ -184,10 +184,27 @@
                                     "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
                                   },
                                   {
-                                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
+                                    "symbol": "execute"
                                   },
                                   {
-                                    "i128": "280940643"
+                                    "vec": [
+                                      {
+                                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
+                                      },
+                                      {
+                                        "symbol": "mint"
+                                      },
+                                      {
+                                        "vec": [
+                                          {
+                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
+                                          },
+                                          {
+                                            "i128": "170141183460469231731687303715884105727"
+                                          }
+                                        ]
+                                      }
+                                    ]
                                   }
                                 ]
                               }

@@ -179,10 +179,10 @@
                                 "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
                               },
                               {
-                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
+                                "i128": "170141183460469231731687303715884105727"
                               },
                               {
-                                "i128": "595356737"
+                                "u32": 1000
                               }
                             ]
                           }
@@ -200,7 +200,7 @@
                             "symbol": "fn_name"
                           },
                           "val": {
-                            "symbol": "transfer_from"
+                            "symbol": "approve"
                           }
                         }
                       ]

@@ -174,9 +174,6 @@
                             "vec": [
                               {
                                 "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
-                              },
-                              {
-                                "i128": "285884954"
                               }
                             ]
                           }
@@ -194,7 +191,7 @@
                             "symbol": "fn_name"
                           },
                           "val": {
-                            "symbol": "mint"
+                            "symbol": "balance"
                           }
                         }
                       ]

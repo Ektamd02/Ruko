@@ -181,34 +181,18 @@
                               {
                                 "vec": [
                                   {
-                                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
+                                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
                                   },
                                   {
-                                    "symbol": "execute"
+                                    "symbol": "mint"
                                   },
                                   {
                                     "vec": [
                                       {
-                                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
+                                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
                                       },
                                       {
-                                        "symbol": "approve"
-                                      },
-                                      {
-                                        "vec": [
-                                          {
-                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
-                                          },
-                                          {
-                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
-                                          },
-                                          {
-                                            "i128": "520924320"
-                                          },
-                                          {
-                                            "u32": 1000
-                                          }
-                                        ]
+                                        "i128": "810254350"
                                       }
                                     ]
                                   }

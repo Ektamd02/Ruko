@@ -176,37 +176,10 @@
                                 "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
                               },
                               {
-                                "symbol": "execute"
+                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
                               },
                               {
-                                "vec": [
-                                  {
-                                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
-                                  },
-                                  {
-                                    "symbol": "execute"
-                                  },
-                                  {
-                                    "vec": [
-                                      {
-                                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
-                                      },
-                                      {
-                                        "symbol": "mint"
-                                      },
-                                      {
-                                        "vec": [
-                                          {
-                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
-                                          },
-                                          {
-                                            "i128": "68494414"
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  }
-                                ]
+                                "i128": "0"
                               }
                             ]
                           }
@@ -216,7 +189,7 @@
                             "symbol": "contract"
                           },
                           "val": {
-                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
+                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
                           }
                         },
                         {
@@ -224,7 +197,7 @@
                             "symbol": "fn_name"
                           },
                           "val": {
-                            "symbol": "execute"
+                            "symbol": "transfer"
                           }
                         }
                       ]

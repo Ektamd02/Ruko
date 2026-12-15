@@ -184,12 +184,15 @@
                                     "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
                                   },
                                   {
-                                    "symbol": "balance"
+                                    "symbol": "mint"
                                   },
                                   {
                                     "vec": [
                                       {
-                                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
+                                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
+                                      },
+                                      {
+                                        "i128": "0"
                                       }
                                     ]
                                   }

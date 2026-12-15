@@ -184,15 +184,18 @@
                                     "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
                                   },
                                   {
-                                    "symbol": "mint"
+                                    "symbol": "transfer"
                                   },
                                   {
                                     "vec": [
                                       {
+                                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
+                                      },
+                                      {
                                         "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
                                       },
                                       {
-                                        "i128": "749626218"
+                                        "i128": "0"
                                       }
                                     ]
                                   }

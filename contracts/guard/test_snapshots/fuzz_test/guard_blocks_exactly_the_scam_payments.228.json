@@ -176,7 +176,7 @@
                                 "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
                               },
                               {
-                                "symbol": "transfer"
+                                "symbol": "transfer_from"
                               },
                               {
                                 "vec": [
@@ -187,7 +187,10 @@
                                     "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
                                   },
                                   {
-                                    "i128": "0"
+                                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
+                                  },
+                                  {
+                                    "i128": "767785162"
                                   }
                                 ]
                               }

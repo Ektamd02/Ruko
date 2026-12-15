@@ -173,7 +173,16 @@
                           "val": {
                             "vec": [
                               {
+                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
+                              },
+                              {
                                 "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
+                              },
+                              {
+                                "i128": "420874900"
+                              },
+                              {
+                                "u32": 1000
                               }
                             ]
                           }
@@ -191,7 +200,7 @@
                             "symbol": "fn_name"
                           },
                           "val": {
-                            "symbol": "balance"
+                            "symbol": "approve"
                           }
                         }
                       ]
