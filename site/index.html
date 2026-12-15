@@ -46,14 +46,14 @@
     p { margin: 0; }
 
     /* header */
-    header { position: sticky; top: 0; background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); z-index: 10; border-bottom: 1px solid transparent; }
-    header.scrolled { border-bottom-color: var(--line); }
+    header { position: sticky; top: 0; background: rgba(53,30,40,0.96); backdrop-filter: blur(8px); z-index: 10; border-bottom: 1px solid transparent; }
+    header.scrolled { border-bottom-color: rgba(255,255,255,0.12); }
     .bar { display: flex; align-items: center; justify-content: space-between; height: 72px; }
-    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: "Sora"; font-weight: 700; font-size: 24px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--white); font-family: "Sora"; font-weight: 700; font-size: 24px; }
     .brand img { height: 34px; width: auto; }
     nav { display: flex; gap: 28px; align-items: center; }
-    nav a { text-decoration: none; color: var(--cassis-soft); font-weight: 500; font-size: 16px; }
-    nav a:hover { color: var(--cassis); }
+    nav a { text-decoration: none; color: #E7DCE0; font-weight: 500; font-size: 16px; }
+    nav a:hover { color: var(--white); }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       background: var(--orange); color: var(--white); text-decoration: none; border: 0; cursor: pointer;
@@ -66,12 +66,14 @@
     nav .btn { padding: 10px 18px; font-size: 15px; color: var(--white); }
 
     /* hero */
-    .hero { padding: 88px 0 72px; }
-    .pill { display: inline-flex; align-items: center; gap: 8px; background: var(--blush); color: var(--cassis); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 500; margin-bottom: 28px; }
+    .hero { padding: 88px 0 72px; background: var(--cassis); color: var(--white); }
+    .pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.1); color: var(--white); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 500; margin-bottom: 28px; }
     .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
     .hero h1 { max-width: 900px; }
-    .hero .lede { font-size: 21px; color: var(--cassis-soft); max-width: 640px; margin: 28px 0 36px; }
+    .hero .lede { font-size: 21px; color: #E7DCE0; max-width: 640px; margin: 28px 0 36px; }
     .cta { display: flex; gap: 14px; flex-wrap: wrap; }
+    .hero .btn.ghost { color: var(--white); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.35); }
+    .hero .btn.ghost:hover { box-shadow: inset 0 0 0 1.5px var(--white); }
 
     /* sections */
     section { padding: 88px 0; }
