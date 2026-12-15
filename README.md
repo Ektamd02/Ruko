@@ -42,6 +42,7 @@ Nothing was sent, and no fee was spent.
 - [Running it](docs/running-it.md): build, test, deploy, and the demo
 - [Deployments](DEPLOYMENTS.md): every testnet contract and key transaction
 - [Security self-review](docs/security-review.md)
+- [Fees: what Ruko costs to use](docs/fees.md)
 - [Registry design](docs/registry-plan.md)
 
 ## Layout

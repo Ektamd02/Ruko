@@ -64,9 +64,9 @@ a dependency fails.
   A quiet contract can still expire after about 30 days without activity. Anyone
   can restore it and extend its TTL with `stellar contract extend` /
   `stellar contract restore`. Add a monthly check before mainnet.
-- **The testnet contracts deployed on 2026-12-11 predate these fixes.** They
-  still work for the demo. Redeploy from this code before the handoff, and
-  before any mainnet use.
+- **Testnet contracts redeployed on 2026-12-15 from this fixed code.** The
+  2026-12-11 contracts (which predated these fixes) are retired. See
+  [`DEPLOYMENTS.md`](../DEPLOYMENTS.md).
 
 ## Before mainnet
 

@@ -29,23 +29,24 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { execSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
 // ---------- settings ----------
-const RPC_URL = "https://soroban-testnet.stellar.org";
-const NETWORK = Networks.TESTNET;
-const WALLET = "CBJSWN3FOZW5AISHXAD6XNFWYYB7AOHX2W7YT6KWL6XZ5UBITMWRNSIU"; // Ruko demo wallet
-const REGISTRY = "CAPTOF5EQ322HSMERKTIYXSHT5KVX5RS3JFM65UDYOSPNT5OFQHBGIXR"; // Ruko Registry
-const GUARD = "CBTCC2JA4JL3N2V5K3ZHSBXKOYEOYI6ON5SGONAA6JW2I46CXHPSO2RS"; // Ruko Guard
-const HOLDS = "CBVSZ3AJJBBUO6AFMX6SS3WIHZ5BQGSRER3G5TKEBHCRYZWSNIXXVJ6P"; // Ruko Holds (12h hold requests)
-const XLM = Asset.native().contractId(NETWORK); // the XLM token contract
+export const RPC_URL = "https://soroban-testnet.stellar.org";
+export const NETWORK = Networks.TESTNET;
+export const WALLET = "CCOGMRA53HIQ7ZZUFTF7XT37HSN77QIITSJZX7WMR3337JI3BAUDZBZP"; // Ruko demo wallet
+export const REGISTRY = "CA3QNE6I76ZFDI4MHIKPLDULDDEQWF4HOEWXVJZXAXDUVSQU67YNKN4L"; // Ruko Registry
+export const GUARD = "CD4W7VK2KFXG4EQTGYYQAA5VQMBFGGKCT6GUARIPM3GFHSCB7NJ4ABJF"; // Ruko Guard
+const HOLDS = "CBK6UIVMTZEWTMSTF7OZ6WYJ4FTLWWR75MDHEAHUAUACEFDC33X56EQ5"; // Ruko Holds (12h hold requests)
+export const XLM = Asset.native().contractId(NETWORK); // the XLM token contract
 const AMOUNT = 10_000_000n; // 1 XLM (XLM has 7 decimals)
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 
 const cli = (cmd) => execSync(`stellar ${cmd}`, { encoding: "utf8" }).trim();
-const owner = Keypair.fromSecret(cli("keys show ruko-dev"));
-const friend = cli("keys address ruko-test-friend");
-const scammer = cli("keys address ruko-test-scammer");
-const server = new rpc.Server(RPC_URL);
+export const owner = Keypair.fromSecret(cli("keys show ruko-dev"));
+export const friend = cli("keys address ruko-test-friend");
+export const scammer = cli("keys address ruko-test-scammer");
+export const server = new rpc.Server(RPC_URL);
 
 // ---------- helpers ----------
 
@@ -80,18 +81,18 @@ const xlmBalance = async (who) =>
 const isListed = (who) => view(REGISTRY, "is_listed", [new Address(who).toScVal()]);
 
 /** Asks the wallet to send `AMOUNT` XLM to `to`. */
-const pay = (to) =>
+export const pay = (to, wallet = WALLET) =>
   walletCall(XLM, "transfer", [
-    new Address(WALLET).toScVal(),
+    new Address(wallet).toScVal(),
     new Address(to).toScVal(),
     nativeToScVal(AMOUNT, { type: "i128" }),
-  ]);
+  ], wallet);
 
 /**
  * Makes the wallet call `contract.fn(args)`, signed the way a smart wallet
  * signs. Returns { ok: true, txHash, retval } or { ok: false, reason, events }.
  */
-async function walletCall(contract, fn, args) {
+export async function walletCall(contract, fn, args, wallet = WALLET) {
   const build = async (auth) =>
     new TransactionBuilder(await server.getAccount(owner.publicKey()), {
       fee: "1000000",
@@ -136,11 +137,11 @@ async function walletCall(contract, fn, args) {
     rootInvocation: new xdr.SorobanAuthorizedInvocation({
       function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
         new xdr.InvokeContractArgs({
-          contractAddress: new Address(WALLET).toScAddress(),
+          contractAddress: new Address(wallet).toScAddress(),
           functionName: "__check_auth",
           args: [
             struct({
-              account: new Address(WALLET).toScVal(),
+              account: new Address(wallet).toScVal(),
               signature_payload: xdr.ScVal.scvBytes(payload),
               context_rule_ids: ruleIds,
             }),
@@ -155,7 +156,7 @@ async function walletCall(contract, fn, args) {
   // checks, including the Ruko Guard. If the Guard says no, we stop here.
   const tx = await build([walletEntry, ownerEntry]);
   const sim = await server.simulateTransaction(tx, undefined, "enforce");
-  if (rpc.Api.isSimulationError(sim)) return { ok: false, reason: sim.error, events: sim.events ?? [] };
+  if (rpc.Api.isSimulationError(sim)) return { ok: false, reason: sim.error, events: sim.events ?? [], sim };
 
   // Step 6: send it for real.
   const ready = rpc.assembleTransaction(tx, sim).build();
@@ -164,7 +165,7 @@ async function walletCall(contract, fn, args) {
   if (sent.status === "ERROR") return { ok: false, reason: JSON.stringify(sent.errorResult) };
   const done = await server.pollTransaction(sent.hash, { attempts: 30 });
   if (done.status !== "SUCCESS") return { ok: false, reason: `transaction ${done.status}`, txHash: sent.hash };
-  return { ok: true, txHash: sent.hash, retval: done.returnValue };
+  return { ok: true, txHash: sent.hash, retval: done.returnValue, sim, done };
 }
 
 /** Which Guard error (if any) stopped it? Reads the network's step-by-step trace. */
@@ -250,7 +251,10 @@ async function main() {
   }
 }
 
-main().catch((e) => {
-  console.error("Demo failed:", e.message ?? e);
-  process.exit(1);
-});
+// Run the demo only when this file is started directly (fees.mjs imports it).
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e) => {
+    console.error("Demo failed:", e.message ?? e);
+    process.exit(1);
+  });
+}
