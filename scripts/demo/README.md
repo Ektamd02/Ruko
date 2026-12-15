@@ -9,6 +9,7 @@ node demo.mjs          # 1 XLM to a normal address: SENT. 1 XLM to the listed ad
 node demo.mjs hold     # owner asks to pay the listed address anyway (starts the 12-hour hold)
 node demo.mjs status   # when the hold ends and when the override expires
 node demo.mjs cancel   # cancel the override
+node fees.mjs          # measure fees (results in docs/fees.md)
 ```
 
 After `hold`, running `node demo.mjs` again during the 12 hours still shows

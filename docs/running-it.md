@@ -32,6 +32,7 @@ node demo.mjs          # 1 XLM to a normal address (sent), 1 XLM to the listed a
 node demo.mjs hold     # owner asks to pay the listed address anyway: starts the 12h hold
 node demo.mjs status   # when the hold ends and when the override expires
 node demo.mjs cancel   # cancel the override
+node fees.mjs          # measure what each action costs (see docs/fees.md)
 ```
 
 The script uses keys saved by `stellar-cli` on the machine (`ruko-dev`,
